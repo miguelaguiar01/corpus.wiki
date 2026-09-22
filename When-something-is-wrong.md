@@ -32,7 +32,7 @@ The commonest cause on a repository that has never used Corpus is a `{` that mea
 
 ## `corpus: snapshot build failed` with a list of refusals
 
-Nothing was pushed. Either every string in a file was refused, or five were refused with the same advice — one cause is likely behind all of them. Pushing what parsed would archive every refused string, and a proposal pending on an archived string is superseded for good, so the build stops instead of doing that quietly.
+Nothing was pushed. Either every string in a file was refused, or five were refused with advice — whichever advice each drew, one cause is likely behind all of them, and the summary names the commonest. Pushing what parsed would archive every refused string, and a proposal pending on an archived string is superseded for good, so the build stops instead of doing that quietly.
 
 The refusals are listed above the summary and their advice is what to act on. `declare library: "i18next" on the source` means exactly that, and it is the usual answer: a catalogue read under the wrong library refuses a fraction of itself rather than the whole file, so the repetition is the signal.
 
@@ -113,7 +113,7 @@ If the port is taken, `--port`. If it starts and the database is empty, you are 
 
 The instance has no maintainer, and nothing can make one, because promoting somebody needs a maintainer. Every instance started as a workbench between 0.8.0 and 0.16.0 is in this state: the workbench created the project before anybody joined, so the project's agent actor was the first row in the table and the first person to join came in as a translator.
 
-A migration repairs it, promoting the earliest person, the first time the database is opened by a version carrying the fix. It is in `main` and not in 0.16.0, so today the answer is to build from `main` or wait for the next release.
+A migration repairs it, promoting the earliest person, the first time the database is opened by a version carrying the fix. It ships in 0.17.0: upgrade both packages, or pull the image at that tag, and start the instance once.
 
 ## The install was refused
 

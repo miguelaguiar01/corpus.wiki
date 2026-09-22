@@ -33,7 +33,7 @@ These write plain ICU MessageFormat, which is `library: "icu"`, which is the def
 {gender, select, female {her file} male {his file} other {their file}}
 ```
 
-Rich text is tags: `<link>terms</link>`, `<icon/>`. Corpus checks that a translation keeps every placeholder, every branch its language needs, and every tag.
+Rich text is tags: `<link>terms</link>`, `<icon/>`. Corpus checks that a translation keeps every placeholder, every branch its language needs, and every tag. Prose that spells a tag it does not mean, Jellyfin's `https://example.com/<baseurl>`, is refused as an unclosed tag, with the same advice from `corpus push` and from the server. ICU's own apostrophe quoting (`'<baseurl>'`) is not read here; what works is `&lt;baseurl&gt;` where the application renders HTML, or wording the text so the brackets are not there.
 
 ## i18next and react-i18next
 
@@ -105,7 +105,7 @@ There is no argument in the string, so nothing names what is counted.
 
 What it does check is that every placeholder survives into every form, and it refuses an empty form — `a | | b` — which vue-i18n's own compiler refuses too. Corpus counts a form of nothing but whitespace as empty; the compiler trims only spaces and newlines, so a form holding a lone tab passes there and not here.
 
-**`{'…'}` is a literal.** It is how a catalogue writes an `@`, a `|` or a brace that vue-i18n would otherwise read as syntax — `"e.g. frederic{'@'}vikunja.io"` — and a pipe inside one is text rather than a separator, so `"Pipe ({'|'})"` is one form and not two.
+**`{'…'}` is a literal.** It is how a catalogue writes an `@`, a `|` or a brace that vue-i18n would otherwise read as syntax — `"e.g. frederic{'@'}vikunja.io"` — and a pipe inside one is text rather than a separator, so `"Pipe ({'|'})"` is one form and not two. Written without the escape, `"Pipe (|)"` is refused rather than split in silence: a form with no word, number, symbol or brace in it — here `)` — is punctuation the pipe cut, and the message says to write `{'|'}`. vue-i18n itself would render `Pipe (`.
 
 Not yet read: `@:linked.keys`. A catalogue that uses them parses, and the link is text.
 
@@ -121,7 +121,7 @@ No adapter reads `.po`, `strings.xml` or `.strings`. An `exec` source can, by co
 
 Getting it wrong is usually loud, but not always, and the quiet directions are the ones to know before you choose.
 
-**The loud ones.** An i18next catalogue read as `icu` or as `vue` refuses every string that interpolates, since `{{name}}` is not a valid placeholder in either; an ICU catalogue read as `vue` refuses every string with an argument in it. When five refusals share one piece of advice, or a whole file is refused, the build stops with nothing pushed, and the message names the field to set:
+**The loud ones.** An i18next catalogue read as `icu` or as `vue` refuses every string that interpolates, since `{{name}}` is not a valid placeholder in either; an ICU catalogue read as `vue` refuses every string with an argument in it. When five refusals carry advice, whichever advice each drew, or a whole file is refused, the build stops with nothing pushed, and the message names the field to set:
 
 <!-- from: recorded/wrong-library.out -->
 ```text
