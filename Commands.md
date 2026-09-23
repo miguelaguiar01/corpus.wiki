@@ -3,7 +3,7 @@ Every command, what it needs, and what it exits with.
 <!-- from: recorded/usage.out -->
 ```text
 usage: corpus push [--dry-run] | corpus pull [--min-state <untranslated|translated|verified>] [--lang <l>]... [--check] | corpus check | corpus build [--out <file>]
-       corpus init --project <slug> --source <lang> --messages <path with {lang}> [--languages <a,b>] [--server <url>] [--type <name>] [--library <icu|i18next|vue>]
+       corpus init --project <slug> --source <lang> --messages <path with {lang}> [--languages <a,b>] [--server <url>] [--type <name>] [--library <icu|i18next|vue|printf>]
        corpus workbench [--port <n>] [--db <path>] [--open] [--no-provision]
        corpus project create [--name <name>] [--server <url>] | corpus project rotate-token [--server <url>]
        corpus status [--json]
@@ -49,7 +49,7 @@ The token is `CORPUS_TOKEN`, then `.corpus/token`. The instance secret is `CORPU
 
 ## The ones you run once
 
-**`corpus init`** writes `corpus.config.ts`, adds `.corpus/` to `.gitignore` and prints what to do next. It detects the library from the catalogue it is pointed at. It writes `check.include` from the directories that hold components, of `src`, `app`, `lib`, `components` and `shared`, and says which; when only `src` does, or none, it writes no `check` key and `corpus check` reads `src`. Declare `check.include` yourself when your components live somewhere else.
+**`corpus init`** writes `corpus.config.ts` (or `corpus.config.mjs` as a plain object when `@corpus-tool/cli` is not installed in the repository), adds `.corpus/` to `.gitignore` and prints what to do next. It detects the library from the catalogue it is pointed at by counting the placeholder shapes its strings use, naming `printf` when the placeholders are mostly printf verbs, and says when it sees i18next keys with single-brace interpolation, which stay `icu` so the placeholders are checked. It writes `check.include` from the directories that hold components, of `src`, `app`, `lib`, `components` and `shared`, and says which; when only `src` does, or none, it writes no `check` key and `corpus check` reads `src`. Declare `check.include` yourself when your components live somewhere else.
 
 **`corpus workbench`** starts the web app from your repository, creates the project your config names and writes its token. `--port`, `--db`, `--open`, `--no-provision`.
 

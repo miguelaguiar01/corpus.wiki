@@ -6,7 +6,7 @@ A source declares the library its catalogue was written for:
 
 One value decides how placeholders are spelled, how plurals are written, and what is escaped. `icu` is the default and what an absent field means.
 
-`corpus init` looks at your source file and writes the library it finds, saying so as it does: `i18next` when the values use `{{name}}` and no ICU argument, `vue` when they use a top-level pipe or a `{'…'}` literal and neither of those. It writes nothing for a plain ICU catalogue, since that is the default.
+`corpus init` looks at your source file and writes the library it finds, saying so as it does: `i18next` when more values use `{{name}}` than use a single-brace `{name}` or a printf verb, and none holds an ICU plural or select, `vue` when they use a top-level pipe or a `{'…'}` literal and neither of those. It writes nothing for a plain ICU catalogue, since that is the default.
 
 (`syntax` is the old name for this field. A config that still uses it works, and `build`, `push` and `validate` each say once that the field has been renamed. It goes at 1.0.)
 
@@ -33,7 +33,7 @@ These write plain ICU MessageFormat, which is `library: "icu"`, which is the def
 {gender, select, female {her file} male {his file} other {their file}}
 ```
 
-A placeholder may carry a format, `{count, number}`, `{d, date, short}`, `{t, time}`, with the style after a second comma: a translation keeps the name and the type and may change the style, the chip inserts the source's form, and a preview formats the example's value for the language when it can. Rich text is tags: `<link>terms</link>`, `<icon/>`. Corpus checks that a translation keeps every placeholder, every branch its language needs, and every tag. Prose that spells a tag it does not mean, Jellyfin's `https://example.com/<baseurl>`, is refused as an unclosed tag, with the same advice from `corpus push` and from the server. ICU's own apostrophe quoting (`'<baseurl>'`) is not read here; what works is `&lt;baseurl&gt;` where the application renders HTML, or wording the text so the brackets are not there.
+A placeholder may carry a format, `{count, number}`, `{d, date, short}`, `{t, time}`, with the style after a second comma: a translation keeps the name and the type and may change the style, the chip inserts the source's form, and a preview formats the example's value for the language when it can. Rich text is tags: `<link>terms</link>`, `<icon/>`, and HTML with attributes as Gitea writes it, `<a href="%s" target="_blank">docs</a>`: the attribute text is part of the tag, kept as written and never parsed, so a translation carries the tag whole and the chip inserts it whole; `<br>`, `<hr>`, `<wbr>` and `<img …>` need no closing tag. Corpus checks that a translation keeps every placeholder, every branch its language needs, and every tag. Prose that spells a tag it does not mean, Jellyfin's `https://example.com/<baseurl>`, is refused as an unclosed tag, with the same advice from `corpus push` and from the server. ICU's own apostrophe quoting (`'<baseurl>'`) is not read here; what works is `&lt;baseurl&gt;` where the application renders HTML, or wording the text so the brackets are not there.
 
 ## i18next and react-i18next
 
@@ -64,7 +64,7 @@ Three things differ from ICU, and Corpus handles all three:
 
 **Plurals are separate keys**, not arguments: `item` beside `item_other`, or `_one`, `_few` and the rest. Corpus treats a key and its suffixed forms as siblings, so they appear together on the string page and in what an agent reads, rather than as unrelated rows.
 
-**Keys are often the English sentence**, spaces, punctuation and all. That works: a string id is any text without control characters.
+**Keys are often the English sentence**, spaces, punctuation and all. That works: a string id is any text without control characters. When the English file holds `""` as the value, as i18next-parser writes it and the app falls back to the key, Corpus reads the key as the text: the string page shows the sentence, the placeholders in it are checked, and `push` says how many strings took the key. A proposal on such a string is refused, since its text lives in the code that calls `t()`, not in the catalogue.
 
 `<Trans>` is a catalogue call, so `corpus check` does not report the text inside it.
 
@@ -113,9 +113,37 @@ Not yet read: `@:linked.keys`. A catalogue that uses them parses, and the link i
 
 A vue-i18n catalogue read as ICU loses every string with a `{'…'}` in it, because ICU reads `{'@'}` as a placeholder named `'@'` and refuses the string. On Vikunja that was one key across 31 of its 38 language files. Read as `vue`, the same catalogue builds whole.
 
+## printf: Go, C, and Android's resources
+
+<!-- from: examples/printf.config.ts -->
+```ts
+import { defineCorpus } from "@corpus-tool/cli";
+
+export default defineCorpus({
+  project: "acme-app",
+  server: "http://localhost:3000",
+  sourceLanguage: "en-US",
+  languages: ["en-US", "de-DE", "pt-BR"],
+  sources: [
+    {
+      adapter: "messages",
+      type: "ui",
+      path: "options/locale/locale_{lang}.json",
+      library: "printf",
+    },
+  ],
+});
+```
+
+Gitea's catalogue, and any Go, C or Android app, writes its placeholders as printf verbs: `Pushed %d commits to %s`, Go's `%[2]s` and C's `%2$s` for an explicit position, `%-8.2f` with flags, width and precision, `%%` for a percent. Under `library: "printf"` each verb is a placeholder named by its position, the chip inserts it as the source writes it, and a translation must keep the same positions. Braces, angle brackets and `#` are text here: there are no ICU arguments and no tags, so HTML in a Go string is prose.
+
+Two things to know. **A moved verb needs its index.** Unindexed verbs are read in order, so a translation that writes `%d commits de %s` for `%s pushed %d commits` prints the name where the count goes; Corpus says so (`%d at position 1 is %s in the source; a verb that moved needs its index, %[n]d`), and `%[2]d commits de %[1]s` is right. **A `%` in prose is text.** `50% off` opens no verb, since the space flag is not read, and `100%%` is a percent on both sides; a percent-encoded URL is another matter, `%20b` reads as a verb here as it does in Go, so write `%%20` as Go's own strings do. The hint's index form follows the source: `%n$` when the source writes one, as C, Java and Android do, and Go's `%[n]` otherwise.
+
+`init` names the library when most placeholder-bearing strings carry verbs.
+
 ## gettext, Android, iOS
 
-No adapter reads `.po`, `strings.xml` or `.strings`. An `exec` source can, by converting in both directions; see [Sources and adapters](Sources-and-adapters).
+No adapter reads `.po`, `strings.xml` or `.strings`. An `exec` source can, by converting in both directions; see [Sources and adapters](Sources-and-adapters). A converter that leaves the verbs as they are can declare `library: "printf"` on the exec source's strings, so the verbs are checked.
 
 ## When the library is wrong
 
