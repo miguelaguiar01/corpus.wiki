@@ -41,7 +41,7 @@ The token is `CORPUS_TOKEN`, then `.corpus/token`. The instance secret is `CORPU
 
 ## The ones you run daily
 
-**`corpus push`** sends the repository to the instance: strings added, changed, archived, and the translations the repository already has as seeds. `--dry-run` reports what it would do and writes nothing. A string that will not parse is refused by name and the push continues; the exit is 1 so CI notices. When a whole file is refused, or five strings are refused with advice, whichever advice each drew, nothing is pushed at all: one cause is likely behind all of them, and pushing the rest would archive every one.
+**`corpus push`** sends the repository to the instance: strings added, changed, archived, and the translations the repository already has as seeds. `--dry-run` reports what it would do and writes nothing. A string that will not parse is refused by name and the push continues; the exit is 1 so CI notices. When a whole file is refused, or five strings are refused for one cause (a tag written as prose, or the wrong library), nothing is pushed at all: pushing the rest would archive every one.
 
 **`corpus pull`** writes translations back through the same adapters, format-preserving. `--min-state` sets the floor, `verified` by default; `--lang` narrows to one language and repeats. `--check` writes nothing and exits 1 if a pull would have changed a file, which includes a proposal waiting to land.
 
@@ -59,7 +59,7 @@ The token is `CORPUS_TOKEN`, then `.corpus/token`. The instance secret is `CORPU
 
 ## The ones CI runs
 
-**`corpus check`** reads the files `check.include` names and reports text a person would read that did not come from a catalogue. **`corpus validate`** parses the translations in the repository's catalogues against their sources; an `exec` source is skipped, since its text is the command's to answer for. Neither needs a network. Both are covered on [Corpus in CI](Corpus-in-CI).
+**`corpus check`** reads the files `check.include` names and reports text a person would read that did not come from a catalogue. **`corpus validate`** parses the translations in the repository's catalogues against their sources; an `exec` source's are read from its exporter, and one that emits none is named as not validated. Neither needs a network. Both are covered on [Corpus in CI](Corpus-in-CI).
 
 **`corpus build`** produces the snapshot a push would send, without sending it, and prints a one-line summary: the project, the string count by type, the entity count. `--out <file>` is what writes the snapshot itself. Useful for seeing what a push will carry, and for a diff when a push does something you did not expect.
 

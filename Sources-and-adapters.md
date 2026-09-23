@@ -47,11 +47,11 @@ A command that prints the entries as JSON, for text that lives somewhere no adap
 }
 ```
 
-The export command prints `{ strings, entities?, translations? }`. `strings` are the entries themselves; `entities` describe the people and places they refer to; `translations` is what the repository already holds, as language to id to text, which push imports as translated exactly as it does a catalogue file's. A language the config does not declare, or the source language, is an error rather than a silent skip.
+The export command prints `{ strings, entities?, translations? }`, up to 256 MiB, which no catalogue reaches. `strings` are the entries themselves; `entities` describe the people and places they refer to; `translations` is what the repository already holds, as language to id to text, which push imports as translated exactly as it does a catalogue file's. A language the config does not declare, or the source language, is an error rather than a silent skip.
 
 The import command receives, on stdin, only the rows a pull selected, for the languages that pull asked for. That last point is where these go wrong: an import command that rewrites its file from what it receives deletes everything the payload does not carry, which is every string nobody has translated yet. It must merge.
 
-Without `importCommand` the source is push-only, and every command that reads it says so.
+Without `importCommand` the source is push-only, and every command that reads it says so. `corpus validate` runs the export command and validates the `translations` it hands over as it does a target file's, the command standing for the file; an exporter that emits none is named as not validated.
 
 ## What comes back
 
@@ -59,7 +59,7 @@ Without `importCommand` the source is push-only, and every command that reads it
 
 | Source | Pushes | Takes translations back |
 |---|---|---|
-| `messages` with `{lang}`, `.json` | yes | yes |
+| `messages` with `{lang}`, `.json` or `.arb` (an `@key.description` is the string's note) | yes | yes |
 | `table` with `{lang}`, `.json` | yes | yes |
 | `.ts` or `.js` catalogue | yes | no |
 | path without `{lang}` | yes | no |
@@ -68,6 +68,8 @@ Without `importCommand` the source is push-only, and every command that reads it
 
 A proposal is a separate matter: any writable `.json` source takes proposals back, `{lang}` or not, because a proposal is written into the source-language file.
 
+A `.arb` target that does not exist yet is written on the first pull with `"@@locale"` first, set to its language, then the strings; the `@key` metadata stays in the source ARB, where `gen-l10n` reads it.
+
 `build` and `push` print one line per source that cannot take translations back, so you learn it before anyone translates into it rather than after.
 
 ## Types
@@ -75,6 +77,16 @@ A proposal is a separate matter: any writable `.json` source takes proposals bac
 Every `messages` and `table` source names a `type`. A type groups strings in the catalogue, carries a note on how they should read, and decides what metadata a string may have.
 
 Pick types by how the text behaves rather than by where it lives: `ui` for buttons and labels, `email` for text that must survive a mail client, `tour-step` for a sequence a translator should read in order. A single `ui` is a fine start.
+
+## One source, several files
+
+A source's `path` may be an array of patterns, each with `{lang}`, all sharing the source's type and library: one source per pattern, and a duplicate id across them is the build error it is between any two sources, naming both files. A pattern may also carry `{ns}`, one or more path segments anchored by the literals around it, for the layout i18next uses by default, and for a repository where each component keeps its own file (`src/{ns}/i18n/{lang}.json` reaches `src/Card/Header/i18n/en.json`, with ids like `Card/Header:save`, and a component added later needs no config change):
+
+```ts
+{ adapter: "messages", type: "ui", path: "public/locales/{lang}/{ns}.json" }
+```
+
+Every file that fills `{ns}` for the source language is a source of its own, and the ids it contributes are `ns:key`, with `:` as the separator (i18next's own, not configurable), so `common.json` and `admin.json` may both hold `title`. `pull` writes each string back to the file its id names, and a target file only ever takes the ids its source-language file holds. `init` reads the languages and the library through a `{ns}` pattern and writes it as given. A bare `*` is not a pattern: a wildcard alone cannot say which language a file holds.
 
 ## More than one source
 
