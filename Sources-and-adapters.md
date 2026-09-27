@@ -35,6 +35,26 @@ A module that exports records, where the text is one field among others.
 
 A table with `{lang}` in its path has translations per language like a catalogue. One without still pushes, and its translations have nowhere to go; `build` and `push` say so.
 
+## android
+
+An Android app's string resources.
+
+```ts
+{ adapter: "android", type: "ui", path: "app/src/main/res" }
+```
+
+`path` is the `res` directory; `values/strings.xml` is the source and each `values-<qualifier>/strings.xml` a language. See [Your i18n library](Your-i18n-library#android-string-resources) for what it reads and how it writes back.
+
+## fluent
+
+Project Fluent's `.ftl` catalogues.
+
+```ts
+{ adapter: "fluent", type: "ui", path: "i18n/{lang}/app.ftl" }
+```
+
+One file per language, `{lang}` in the path. See [Your i18n library](Your-i18n-library#fluent) for the subset it reads.
+
 ## exec
 
 A command that prints the entries as JSON, for text that lives somewhere no adapter reads: a database, a spreadsheet, a game engine's own format.
@@ -70,7 +90,7 @@ Without `importCommand` the source is push-only, and every command that reads it
 
 A proposal is a separate matter: any writable `.json` source takes proposals back, `{lang}` or not, because a proposal is written into the source-language file.
 
-A `.arb` target that does not exist yet is written on the first pull with `"@@locale"` first, set to its language, then the strings; the `@key` metadata stays in the source ARB, where `gen-l10n` reads it.
+A `.arb` target that does not exist yet is written on the first pull with `"@@locale"` first, set to its language in the underscore form `gen-l10n` checks it against (`pt_PT` for a config's `pt-PT`, whatever form the file name carries), then the strings; the `@key` metadata stays in the source ARB, where `gen-l10n` reads it. gen-l10n names the files themselves with underscores, `strings_pt_PT.arb`, so write the config's languages the same way, `pt_PT`: a config that says `pt-PT` over such a file is refused with the code to write, since pull would otherwise create `strings_pt-PT.arb` beside it.
 
 `build` and `push` print one line per source that cannot take translations back, so you learn it before anyone translates into it rather than after.
 
@@ -88,7 +108,7 @@ A source's `path` may be an array of patterns, each with `{lang}`, all sharing t
 { adapter: "messages", type: "ui", path: "public/locales/{lang}/{ns}.json" }
 ```
 
-Every file that fills `{ns}` for the source language is a source of its own, and the ids it contributes are `ns:key`, with `:` as the separator (i18next's own, not configurable), so `common.json` and `admin.json` may both hold `title`. `pull` writes each string back to the file its id names, and a target file only ever takes the ids its source-language file holds. `init` reads the languages and the library through a `{ns}` pattern and writes it as given. A bare `*` is not a pattern: a wildcard alone cannot say which language a file holds.
+Every file that fills `{ns}` for the source language is a source of its own, and the ids it contributes are `ns:key`, with `:` as the separator (i18next's own, not configurable), so `common.json` and `admin.json` may both hold `title`. `pull` writes each string back to the file its id names, and a target file only ever takes the ids its source-language file holds. A new string proposed into a namespaced file, from the workbench or an agent, takes the prefix by itself: `title` into `admin.json` becomes `admin:title`, `admin:title` stays as typed, a key starting with another file's namespace is refused, and a sentence key keeps its own colons; the form's file list says which prefix each file adds. `init` reads the languages and the library through a `{ns}` pattern and writes it as given. A bare `*` is not a pattern: a wildcard alone cannot say which language a file holds.
 
 ## More than one source
 

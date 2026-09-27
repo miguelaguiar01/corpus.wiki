@@ -6,7 +6,7 @@ A source declares the library its catalogue was written for:
 
 One value decides how placeholders are spelled, how plurals are written, and what is escaped. `icu` is the default and what an absent field means.
 
-`corpus init` looks at your source file and writes the library it finds, saying so as it does: `i18next` when more values use `{{name}}` than use a single-brace `{name}` or a printf verb, and none holds an ICU plural or select, `vue` when they use a top-level pipe or a `{'…'}` literal and neither of those. It writes nothing for a plain ICU catalogue, since that is the default.
+`corpus init` looks at your source file and writes the library it finds, saying so as it does: `i18next` when more values use `{{name}}` than use a single-brace `{name}` or a printf verb, and none holds an ICU plural or select, `vue` when they use a top-level pipe or a `{'…'}` literal and neither of those, `chrome` when every value is a Chrome i18n entry with a `message`. It writes nothing for a plain ICU catalogue, since that is the default.
 
 (`syntax` is the old name for this field. A config that still uses it works, and `build`, `push` and `validate` each say once that the field has been renamed. It goes at 1.0.)
 
@@ -33,7 +33,7 @@ These write plain ICU MessageFormat, which is `library: "icu"`, which is the def
 {gender, select, female {her file} male {his file} other {their file}}
 ```
 
-A placeholder may carry a format, `{count, number}`, `{d, date, short}`, `{t, time}`, with the style after a second comma: a translation keeps the name and the type and may change the style, the chip inserts the source's form, and a preview formats the example's value for the language when it can. Rich text is tags: `<link>terms</link>`, `<icon/>`, and HTML with attributes as Gitea writes it, `<a href="%s" target="_blank">docs</a>`: the attribute text is part of the tag, kept as written and never parsed, so a translation carries the tag whole and the chip inserts it whole; `<br>`, `<hr>`, `<wbr>` and `<img …>` need no closing tag. Corpus checks that a translation keeps every placeholder, every branch its language needs, and every tag. Prose that spells a tag it does not mean, Jellyfin's `https://example.com/<baseurl>`, is refused as an unclosed tag, with the same advice from `corpus push` and from the server. ICU's own apostrophe quoting (`'<baseurl>'`) is not read here; what works is `&lt;baseurl&gt;` where the application renders HTML, or wording the text so the brackets are not there.
+A placeholder may carry a format, `{count, number}`, `{d, date, short}`, `{t, time}`, with the style after a second comma: a translation keeps the name and the type and may change the style, the chip inserts the source's form, and a preview formats the example's value for the language when it can. Rich text is tags: `<link>terms</link>`, `<icon/>`, and HTML with attributes as Gitea writes it, `<a href="%s" target="_blank">docs</a>`: the attribute text is part of the tag, kept as written and never parsed, so a translation carries the tag whole and the chip inserts it whole; `<br>`, `<hr>`, `<wbr>` and `<img …>` need no closing tag. Corpus checks that a translation keeps every placeholder, every branch its language needs, and every tag. That last rule is for tags a component renders, where a tag the code does not know is an error. Where the application reads the string as HTML instead (`dangerouslySetInnerHTML`, Android's `fromHtml`, an email template), a translator may rightly write `<i>` or `<br/>` the source does not have; declare the type `richText: { ui: "html" }` and tags are no longer compared, while placeholders and plurals still are and an unclosed tag is still refused. See [Types read as HTML](Metadata-types-entities-and-the-glossary#types-read-as-html). Prose that spells a tag it does not mean, Jellyfin's `https://example.com/<baseurl>`, is refused as an unclosed tag, with the same advice from `corpus push` and from the server. ICU's own apostrophe quoting (`'<baseurl>'`) is not read here; what works is `&lt;baseurl&gt;` where the application renders HTML, or wording the text so the brackets are not there.
 
 ## i18next and react-i18next
 
@@ -64,7 +64,7 @@ Three things differ from ICU, and Corpus handles all three:
 
 **Plurals are separate keys**, not arguments: `item` beside `item_other`, or `_one`, `_few` and the rest. Corpus treats a key and its suffixed forms as siblings, so they appear together on the string page and in what an agent reads, rather than as unrelated rows.
 
-**Keys are often the English sentence**, spaces, punctuation and all. That works: a string id is any text without control characters. When the English file holds `""` as the value, as i18next-parser writes it and the app falls back to the key, Corpus reads the key as the text: the string page shows the sentence, the placeholders in it are checked, and `push` says how many strings took the key. A proposal on such a string is refused, since its text lives in the code that calls `t()`, not in the catalogue.
+**Keys are often the English sentence**, spaces, punctuation and all. That works: a string id is any text without control characters. When the English file holds `""` as the value, as i18next-parser writes it and the app falls back to the key, Corpus reads the key as the text: the string page shows the sentence, the placeholders in it are checked, and `push` says how many strings took the key. A proposal on such a string is refused with the reason, "the text of `<key>` is its key: change it in the code that calls t(), and the catalogue follows", on the string page, the API and the MCP tools alike; `get_string` carries `keyIsText` so an agent knows before it tries.
 
 `<Trans>` is a catalogue call, so `corpus check` does not report the text inside it.
 
@@ -137,13 +137,105 @@ export default defineCorpus({
 
 Gitea's catalogue, and any Go, C or Android app, writes its placeholders as printf verbs: `Pushed %d commits to %s`, Go's `%[2]s` and C's `%2$s` for an explicit position, `%-8.2f` with flags, width and precision, `%%` for a percent. Under `library: "printf"` each verb is a placeholder named by its position, the chip inserts it as the source writes it, and a translation must keep the same positions. Braces, angle brackets and `#` are text here: there are no ICU arguments and no tags, so HTML in a Go string is prose.
 
-Two things to know. **A moved verb needs its index.** Unindexed verbs are read in order, so a translation that writes `%d commits de %s` for `%s pushed %d commits` prints the name where the count goes; Corpus says so (`%d at position 1 is %s in the source; a verb that moved needs its index, %[n]d`), and `%[2]d commits de %[1]s` is right. **A `%` in prose is text.** `50% off` opens no verb, since the space flag is not read, and `100%%` is a percent on both sides; a percent-encoded URL is another matter, `%20b` reads as a verb here as it does in Go, so write `%%20` as Go's own strings do. The hint's index form follows the source: `%n$` when the source writes one, as C, Java and Android do, and Go's `%[n]` otherwise.
+Two things to know. **A moved verb needs its index.** Unindexed verbs are read in order, so a translation that writes `%d commits de %s` for `%s pushed %d commits` prints the name where the count goes; Corpus says so (`%d at position 1 is %s in the source; a verb that moved needs its index, %[n]d`), and `%[2]d commits de %[1]s` is right. **A `%` in prose is text.** `50% off` opens no verb, since the space flag is not read, and `100%%` is a percent on both sides; a percent-encoded URL is another matter, `%20b` reads as a verb here as it does in Go, so write `%%20` as Go's own strings do. The hint's index form follows the source: `%n$` when the source writes one, as C, Java and Android do, and Go's `%[n]` otherwise. **A dropped verb is named once.** A translation of `%s pushed %d commits to %s` that leaves out the count reads, verb by verb, as a changed second and a missing third; Corpus says `missing %d`, which is what happened.
+
+**C's length modifiers and iOS's `%@`.** `%ld`, `%lu`, `%zu`, `%lld` and `%hhd` are one verb each, modifier and letter together, so `%lu` where the source has `%ld` is a changed verb and the chip inserts `%ld` whole; `%@`, the object verb of an iOS `.strings` file through an exec source, is checked like any other. A letter right after Go's `%t` or `%q` reads as a modifier and a verb (`%td`), so keep the space Go's own strings keep. Two things stay as they are: Java's `%,d` grouping flag is not read, so that verb is text, and Go's `%[2]*d`, a width taken from an argument, reads as one verb at position 2.
 
 `init` names the library when most placeholder-bearing strings carry verbs.
 
-## gettext, Android, iOS
+## Chrome i18n: browser extensions
 
-No adapter reads `.po`, `strings.xml` or `.strings`. An `exec` source can, by converting in both directions; see [Sources and adapters](Sources-and-adapters). A converter that leaves the verbs as they are can declare `library: "printf"` on the exec source's strings, so the verbs are checked.
+<!-- from: examples/chrome.config.ts -->
+```ts
+import { defineCorpus } from "@corpus-tool/cli";
+
+export default defineCorpus({
+  project: "acme-extension",
+  server: "http://localhost:3000",
+  sourceLanguage: "en",
+  languages: ["en", "de", "pt_BR"],
+  sources: [
+    {
+      adapter: "messages",
+      type: "ui",
+      path: "src/_locales/{lang}/messages.json",
+      library: "chrome",
+    },
+  ],
+});
+```
+
+Every browser extension keeps `_locales/{lang}/messages.json`, one object per key:
+
+```json
+{
+  "copied": {
+    "message": "Copied $CURRENT$ of $TOTAL$",
+    "description": "Shown after a copy.",
+    "placeholders": {
+      "current": { "content": "$1", "example": "3" },
+      "total": { "content": "$2" }
+    }
+  }
+}
+```
+
+Under `library: "chrome"` the `messages` adapter reads each entry as Chrome does: `message` is the text, `description` the string's note, and a placeholder's `example` its example value, which the chip's tooltip and the preview show. `$CURRENT$` is a placeholder, named without regard to case as Chrome matches it, so `$current$` in a translation is the same one; `$$` is a dollar, and braces, angle brackets and `%` are text. A translation must keep every placeholder the source has, and the chip inserts it as the source writes it.
+
+A pull writes a translation into its entry's `message` and leaves the rest of the entry, and a byte-order mark, where they were; a key new to a language copies the source's `description` and `placeholders` beside it. `init` names the library when every value in the source file is such an object; without the library, the same file reads as nested keys (`copied.message`), since a catalogue of `{ title, message }` objects has that shape too. An extension split over several apps, as Bitwarden's is, is one `{ns}` pattern per layout: `apps/{ns}/src/_locales/{lang}/messages.json`.
+
+## Android string resources
+
+<!-- from: examples/android.config.ts -->
+```ts
+import { defineCorpus } from "@corpus-tool/cli";
+
+export default defineCorpus({
+  project: "acme-app",
+  server: "http://localhost:3000",
+  sourceLanguage: "en",
+  languages: ["en", "de", "pt-BR", "sr-Latn"],
+  sources: [{ adapter: "android", type: "ui", path: "app/src/main/res" }],
+});
+```
+
+An `android` source names the `res` directory. `values/strings.xml` is the source, and each language in the config has its `values-<qualifier>` directory by Android's own rule: `de` is `values-de`, `pt-BR` is `values-pt-rBR`, `sr-Latn` is `values-b+sr+Latn`, and the legacy `in` and `iw` are `values-in` and `values-iw`. So write the config's languages the way the directories name them; a repository that spells one with `b+` where `-r` would do (`values-b+pt+BR`) needs `pt-BR` moved to `values-pt-rBR` first.
+
+A `<string>` is a string, and a `<plurals>` is one string whose text is an ICU plural on `quantity`, one branch per `<item>`: the translator sees and writes `{quantity, plural, one {%d episode} other {%d episodes}}`, and a draft with a `many` branch comes back as a `<plurals>` with a `many` item. Strings marked `translatable="false"`, `product` variants other than the default, and values that are an `@string/` reference are left out and left as they are; `<string-array>` is not read. The text is what the app shows: `\'`, `\"`, `\n`, entities, CDATA and the double quotes that keep spaces are undone for the editor and written back escaped, while markup inside a string, `<b>` or `<xliff:g id="name">`, stays as written. A pull edits only the elements and plural items whose text changed and appends new ones before `</resources>`, so an unchanged file stays byte for byte, comments included.
+
+The library is `android`: printf verbs as under `printf` (the index form is `%n$s`), and tags as under ICU, so a translation's `<i>` the source lacks is named. A string the app shows through `Html.fromHtml` may take the translator's own tags; declare its type `richText: { ui: "html" }` ([Types read as HTML](Metadata-types-entities-and-the-glossary#types-read-as-html)).
+
+## Fluent
+
+<!-- from: examples/fluent.config.ts -->
+```ts
+import { defineCorpus } from "@corpus-tool/cli";
+
+export default defineCorpus({
+  project: "acme-app",
+  server: "http://localhost:3000",
+  sourceLanguage: "en",
+  languages: ["en", "de", "pt"],
+  sources: [{ adapter: "fluent", type: "ui", path: "i18n/{lang}/app.ftl" }],
+});
+```
+
+A `fluent` source reads `.ftl` files: messages with a value, as Project Fluent writes them for COSMIC and other Rust apps. The editor sees ICU: `{$items}` is the placeholder `{items}`, a reference to another message such as `{trash}` is a placeholder named after it, and a select on a variable is a plural when its keys are plural categories or numbers:
+
+```
+copied = Copied {$items} {$items ->
+    [one] item
+   *[other] items
+  } to {trash}
+```
+
+reads as `Copied {items} {items, plural, one {item} other {items}} to {trash}`. A select on other keys is an ICU select, so a translation that selects a count on words (`[unha]`, `[outra]`, which Fluent never matches) is named by `validate`. A pull writes a changed message back in that message's own layout and appends a new one at the end; everything else, comments included, stays byte for byte.
+
+Attributes (`.title =`), terms (`-brand`), function calls (`NUMBER($n)`) and string literals are refused by name, every one in the file at once, until a project needs them; the literals Corpus writes itself, `{""}` for an empty variant and `{"."}` for a line that starts with `.`, `[` or `*`, read back. A select whose default is not `[other]` gains an `other` branch with the default's text, since that is what ICU falls back to, and a message the translator changes is written with `*[other]` as its default.
+
+## gettext and iOS
+
+No adapter reads `.po` or `.strings`. An `exec` source can, by converting in both directions; see [Sources and adapters](Sources-and-adapters). A converter that leaves the verbs as they are can declare `library: "printf"` on the exec source's strings, so the verbs are checked.
 
 ## When the library is wrong
 
