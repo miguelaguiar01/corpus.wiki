@@ -3,13 +3,13 @@ Every command, what it needs, and what it exits with.
 <!-- from: recorded/usage.out -->
 ```text
 usage: corpus push [--dry-run] | corpus pull [--min-state <untranslated|translated|verified>] [--lang <l>]... [--check] | corpus check | corpus build [--out <file>]
-       corpus init --project <slug> --source <lang> --messages <path with {lang}> [--languages <a,b>] [--server <url>] [--type <name>] [--library <icu|i18next|vue|printf|chrome>]
+       corpus init --project <slug> --source <lang> --messages <path with {lang}, or a .xcstrings> [--languages <a,b>] [--server <url>] [--type <name>] [--library <icu|i18next|vue|printf|chrome|counterpart|easy_localization|rails|qt>]
        corpus workbench [--port <n>] [--db <path>] [--open] [--no-provision]
        corpus project create [--name <name>] [--server <url>] | corpus project rotate-token [--server <url>]
        corpus status [--json]
        corpus validate [--json]
        corpus mcp
-       corpus agent queue <untranslated|stale|unverifiedSource|agentDrafts> [--lang <l>] [--type <t>] | string <key> | draft <key> <lang> <text> | propose <key> (--text <t> | --remove) | add <key> --file <f> --text <t> | proposals | withdraw <id> | status | --stdin
+       corpus agent queue <untranslated|stale|unverifiedSource|agentDrafts|invalid> [--lang <l>] [--type <t>] | string <key> | draft <key> <lang> <text> | propose <key> (--text <t> | --remove) | add <key> --file <f> --text <t> | proposals | withdraw <id> | status | --stdin
 ```
 
 `corpus --version` prints the version; `corpus --help` prints the above. Both exit 0.
@@ -49,7 +49,7 @@ The token is `CORPUS_TOKEN`, then `.corpus/token`. The instance secret is `CORPU
 
 ## The ones you run once
 
-**`corpus init`** writes `corpus.config.ts` (or `corpus.config.mjs` as a plain object when `@corpus-tool/cli` is not installed in the repository), adds `.corpus/` to `.gitignore` and prints what to do next. It detects the library from the catalogue it is pointed at by counting the placeholder shapes its strings use, naming `printf` when the placeholders are mostly printf verbs, and says when it sees i18next keys with single-brace interpolation, which stay `icu` so the placeholders are checked. It writes `check.include` from the directories that hold components, of `src`, `app`, `lib`, `components` and `shared`, and says which; when only `src` does, or none, it writes no `check` key and `corpus check` reads `src`. Declare `check.include` yourself when your components live somewhere else.
+**`corpus init`** writes `corpus.config.ts` (or `corpus.config.mjs` as a plain object when `@corpus-tool/cli` is not installed in the repository), adds `.corpus/` to `.gitignore` unless git already ignores it, and prints what to do next. It detects the library from the catalogue it is pointed at by counting the placeholder shapes its strings use, naming `printf` when the placeholders are mostly printf verbs, and says when it sees i18next keys with single-brace interpolation, which stay `icu` so the placeholders are checked. It writes `check.include` from the directories that hold components, of `src`, `app`, `lib`, `components` and `shared`, and says which; when only `src` does, it writes no `check` key and `corpus check` reads `src`. In a monorepo, where none of those does, it writes the `components` directories up to four levels down (`packages/hoppscotch-common/src/components`), or else the `src`, `app`, `pages` or `components` of the package your catalogue is in, and says so when it found none. Declare `check.include` yourself when your components live somewhere else.
 
 **`corpus workbench`** starts the web app from your repository, creates the project your config names and writes its token. `--port`, `--db`, `--open`, `--no-provision`.
 
@@ -59,7 +59,7 @@ The token is `CORPUS_TOKEN`, then `.corpus/token`. The instance secret is `CORPU
 
 ## The ones CI runs
 
-**`corpus check`** reads the files `check.include` names and reports text a person would read that did not come from a catalogue. **`corpus validate`** parses the translations in the repository's catalogues against their sources; an `exec` source's are read from its exporter, and one that emits none is named as not validated. Neither needs a network. Both are covered on [Corpus in CI](Corpus-in-CI).
+**`corpus check`** reads the files `check.include` names and reports text a person would read that did not come from a catalogue. Test, spec and story files (`*.test.tsx`, `*.spec.jsx`, `*.stories.tsx`, anything under `__tests__/`) hold fixtures, so it skips them and says how many; name a `__tests__` directory in `check.include` to have one read. **`corpus validate`** parses the translations in the repository's catalogues against their sources; an `exec` source's are read from its exporter, and one that emits none is named as not validated. Neither needs a network. Both are covered on [Corpus in CI](Corpus-in-CI).
 
 **`corpus build`** produces the snapshot a push would send, without sending it, and prints a one-line summary: the project, the string count by type, the entity count. `--out <file>` is what writes the snapshot itself. Useful for seeing what a push will carry, and for a diff when a push does something you did not expect.
 

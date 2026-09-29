@@ -4,7 +4,7 @@ Add it when a string is ambiguous, not before.
 
 ## Types
 
-Every `messages` and `table` source names a `type`, and a type is the unit everything else attaches to. It groups strings in the catalogue, carries a note on how they should read, and decides what metadata a string may have.
+Every source but `exec`, whose export command gives each string its type, names a `type`, and a type is the unit everything else attaches to. It groups strings in the catalogue, carries a note on how they should read, and decides what metadata a string may have.
 
 Group by how the text behaves, not by where it lives. `ui` for buttons and labels, `email` for text that must survive a mail client, `tour-step` for a sequence someone should read in order. A single `ui` is a fine start, and splitting later costs nothing but a config edit and a push.
 
@@ -31,7 +31,7 @@ By default a tag in a string is a component the code renders, `<link>` or `<b>`,
 richText: { email: "html" },
 ```
 
-Under it a translation's tags are not compared with the source's: a Breton translation that sets the user's name in `<i>` and breaks lines with `<br/>` where English has neither is fine. Placeholders, plurals and selects are checked as before, and a tag that does not close is still refused. The string page says the type is read as HTML, and an agent reads `richText` on the string. Set it only for types that really are rendered as HTML; where a tag names a component, the check is what catches a dropped link.
+Under it a translation's tags are not compared with the source's: a Breton translation that sets the user's name in `<i>` and breaks lines with `<br/>` where English has neither is fine. Placeholders, plurals and selects are checked as before, a placeholder inside a tag's attribute included, and a tag that does not close, or a stray closing tag, is text, as a browser reads it: `HTML to insert at the end of the <head>` and an unclosed `<p>` are prose. The string page says the type is read as HTML, and an agent reads `richText` on the string. Set it only for types that really are rendered as HTML; where a tag names a component, the check is what catches a dropped link.
 
 A push replaces the map whole, like the type notes.
 

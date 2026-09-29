@@ -14,6 +14,7 @@ The project's first page has two things: **Progress**, which is how much of each
 - **Stale** — somebody changed the source text after your translation was saved. The old translation is still there; it needs checking, not redoing.
 - **Unverified source** — source text nobody has proofread yet. Only for whoever is checking it.
 - **Agent drafts** — translations a machine drafted, waiting for a person. The queue is not shown when there are none.
+- **Invalid** — translations the repository already had that fail the editor's checks: a placeholder the source no longer has, a text that does not parse. Each says what is wrong; saving a fixed text clears it. Not shown when there are none.
 
 Open a queue and you are in the editor, on the first string, with **Next** and **Previous** to move through it. Work down a queue rather than hunting the catalogue: the queues exist so you never have to decide what is next.
 
@@ -21,13 +22,15 @@ Open a queue and you are in the editor, on the first string, with **Next** and *
 
 The source text and your translation sit side by side on a wide screen, and one above the other on a narrow one. **Save translation** commits it; there is no autosave, and nothing is lost when you move away, because a string you have not saved is simply not saved.
 
+Where the repository already holds a guess for an untranslated string, such as a gettext file's fuzzy row, it sits above the box as *the repository's fuzzy guess, not yet a translation*. **Use as draft** puts it in the box, where the editor checks it like anything you type; it counts as translated only once you save it. Once the string is translated the guess is no longer offered.
+
 Some strings have more than plain text in them, and those parts must survive into your translation. You never type them by hand.
 
 **Placeholders** are values the application drops in — a name, a count, a date. They appear as chips below the box; click one to insert it. The same placeholders shown in the source text carry a tooltip saying what each one holds, and sometimes a grammatical hint about what arrives.
 
 You cannot save a translation that has lost one, and if the source changed under your draft while you wrote it, the page says so and keeps the draft for you to read against the new source. The editor checks as you type, lists what is wrong under the box, and **Save translation** stays disabled until it is right — so the mistake is caught where you made it rather than after you moved on.
 
-**Selects and plurals** are a choice of wording. A plural is not always two branches: the editor offers the branches *your* language uses, which is anything from one (Japanese, Chinese) to four (Russian, Polish, Czech), five (Irish) or six (Arabic, Welsh). Most languages have two, as English does; the ones that do not are where the mistakes happen. Use the chip, fill each branch, and let the editor tell you if one is missing.
+**Selects and plurals** are a choice of wording. A plural is not always two branches: the editor offers the branches the application picks in *your* language, which is anything from one (Japanese, Chinese) to four (Russian, Polish, Czech), five (Irish) or six (Arabic, Welsh). Most languages have two, as English does; the ones that do not are where the mistakes happen. Some applications pick a branch by a simpler rule than the language's own, one and other whatever the language, and then the editor offers those. Use the chip, fill each branch, and let the editor tell you if one is missing.
 
 **Tags** are formatting — bold, a link — that the application fills in. Keep them, keep them in a sensible place for your language, and do not invent new ones.
 
